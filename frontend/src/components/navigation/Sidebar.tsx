@@ -6,6 +6,7 @@ import {
   ListItemIcon,
   ListItemText,
   Typography,
+  CircularProgress,
 } from '@mui/material';
 
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
@@ -15,23 +16,7 @@ import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 
 import { NavLink } from 'react-router-dom';
 
-const platforms = [
-  {
-    name: 'PlayStation 5',
-    path: '/platform/ps5',
-    icon: SportsEsportsOutlinedIcon,
-  },
-  {
-    name: 'Nintendo Switch',
-    path: '/platform/switch',
-    icon: VideogameAssetOutlinedIcon,
-  },
-  {
-    name: 'Nintendo Switch 2',
-    path: '/platform/switch-2',
-    icon: VideogameAssetOutlinedIcon,
-  },
-];
+import { usePlatforms } from '../../hooks/usePlatforms';
 
 const menuItemStyles = {
   borderRadius: 2,
@@ -49,6 +34,8 @@ const menuItemStyles = {
 };
 
 export default function Sidebar() {
+  const { platforms, loading, error } = usePlatforms();
+
   return (
     <Box
       component="aside"
@@ -95,20 +82,60 @@ export default function Sidebar() {
       </Typography>
 
       <List>
-        {platforms.map(({ name, path, icon: Icon }) => (
-          <ListItemButton
-            key={path}
-            component={NavLink}
-            to={path}
-            sx={menuItemStyles}
+        {loading && (
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'center',
+              py: 2,
+            }}
           >
-            <ListItemIcon>
-              <Icon />
-            </ListItemIcon>
+            <CircularProgress size={24} />
+          </Box>
+        )}
 
-            <ListItemText primary={name} />
-          </ListItemButton>
-        ))}
+        {!loading && error && (
+          <Typography
+            variant="body2"
+            color="error"
+            sx={{ px: 2, py: 1 }}
+          >
+            {error}
+          </Typography>
+        )}
+
+        {!loading && !error && platforms.length === 0 && (
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ px: 2, py: 1 }}
+          >
+            No hay plataformas.
+          </Typography>
+        )}
+
+        {!loading &&
+          !error &&
+          platforms.map((platform) => {
+            const Icon = platform.slug.startsWith('switch')
+              ? VideogameAssetOutlinedIcon
+              : SportsEsportsOutlinedIcon;
+
+            return (
+              <ListItemButton
+                key={platform.id}
+                component={NavLink}
+                to={`/platform/${platform.slug}`}
+                sx={menuItemStyles}
+              >
+                <ListItemIcon>
+                  <Icon />
+                </ListItemIcon>
+
+                <ListItemText primary={platform.name} />
+              </ListItemButton>
+            );
+          })}
       </List>
 
       <Divider sx={{ my: 1 }} />

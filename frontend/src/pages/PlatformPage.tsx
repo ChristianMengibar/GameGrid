@@ -1,29 +1,75 @@
-import { Box, Typography } from '@mui/material';
-import { useParams, Navigate } from 'react-router-dom';
+import {
+  Box,
+  Typography,
+  CircularProgress,
+  Alert,
+  Button,
+} from '@mui/material';
 
-const platformNames: Record<string, string> = {
-  ps5: 'PlayStation 5',
-  switch: 'Nintendo Switch',
-  'switch-2': 'Nintendo Switch 2',
-};
+import { useParams } from 'react-router-dom';
+
+import { usePlatforms } from '../hooks/usePlatforms';
+import NotFoundPage from './NotFoundPage';
 
 export default function PlatformPage() {
   const { platformId } = useParams();
 
-  const platformName = platformNames[platformId ?? ''];
+  const {
+    platforms,
+    loading,
+    error,
+    refreshPlatforms,
+  } = usePlatforms();
 
-  if (!platformName) {
-    return <Navigate to="/404" replace />;
+  if (loading) {
+    return (
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'center',
+          py: 6,
+        }}
+      >
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (error) {
+    return (
+      <Alert
+        severity="error"
+        action={
+          <Button
+            color="inherit"
+            size="small"
+            onClick={() => void refreshPlatforms()}
+          >
+            Reintentar
+          </Button>
+        }
+      >
+        {error}
+      </Alert>
+    );
+  }
+
+  const platform = platforms.find(
+    (item) => item.slug === platformId
+  );
+
+  if (!platform) {
+    return <NotFoundPage />;
   }
 
   return (
     <Box>
       <Typography variant="h4" sx={{ fontWeight: 700 }}>
-        {platformName}
+        {platform.name}
       </Typography>
 
       <Typography color="text.secondary" sx={{ mt: 1 }}>
-        Gestiona tu colección de juegos de {platformName}.
+        Gestiona tu colección de juegos de {platform.name}.
       </Typography>
     </Box>
   );

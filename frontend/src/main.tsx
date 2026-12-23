@@ -8,12 +8,16 @@ import '@fontsource/roboto/700.css';
 
 import './index.css';
 import App from './App.tsx';
+
 import { ThemeProvider } from './context/ThemeProvider';
+import { PlatformProvider } from './context/PlatformProvider';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
-      <App />
+      <PlatformProvider>
+        <App />
+      </PlatformProvider>
     </ThemeProvider>
   </StrictMode>,
 );
