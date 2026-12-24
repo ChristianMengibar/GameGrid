@@ -1,4 +1,3 @@
-
 # Frontend - Node.js / React
 node_modules/
 dist/
@@ -34,8 +33,9 @@ application-local.yaml
 Thumbs.db
 Desktop.ini
 
-# Logs
+# Logs and backend diagnostics
 *.log
+/backend/error-backend.txt
 
 # Temporary files
 *.tmp
@@ -43,3 +43,6 @@ Desktop.ini
 
 # Uploaded images
 /backend/uploads/
+
+# Personal files and local documentation
+/Archivos/

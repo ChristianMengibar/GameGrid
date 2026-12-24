@@ -13,6 +13,7 @@ import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import SportsEsportsOutlinedIcon from '@mui/icons-material/SportsEsportsOutlined';
 import VideogameAssetOutlinedIcon from '@mui/icons-material/VideogameAssetOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import FavoriteOutlinedIcon from '@mui/icons-material/FavoriteOutlined';
 
 import { NavLink } from 'react-router-dom';
 
@@ -70,6 +71,18 @@ export default function Sidebar() {
           </ListItemIcon>
 
           <ListItemText primary="Inicio" />
+        </ListItemButton>
+
+        <ListItemButton
+          component={NavLink}
+          to="/wishlist"
+          sx={menuItemStyles}
+        >
+          <ListItemIcon>
+            <FavoriteOutlinedIcon />
+          </ListItemIcon>
+
+          <ListItemText primary="Lista de deseos" />
         </ListItemButton>
       </List>
 

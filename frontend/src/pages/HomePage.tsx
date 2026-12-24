@@ -23,36 +23,10 @@ import LibraryBooksOutlinedIcon from '@mui/icons-material/LibraryBooksOutlined';
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
 import FavoriteBorderOutlinedIcon from '@mui/icons-material/FavoriteBorderOutlined';
 
+import { useGames } from '../hooks/useGames';
 import { usePlatforms } from '../hooks/usePlatforms';
 import PlatformCard from '../components/platforms/PlatformCard';
 import { uploadPlatformImage } from '../services/platformService';
-
-const statistics = [
-  {
-    label: 'Juegos en posesión',
-    value: 0,
-    icon: LibraryBooksOutlinedIcon,
-    color: '#7898E8',
-  },
-  {
-    label: 'Jugando',
-    value: 0,
-    icon: SportsEsportsOutlinedIcon,
-    color: '#B39DDB',
-  },
-  {
-    label: 'Terminados',
-    value: 0,
-    icon: EmojiEventsOutlinedIcon,
-    color: '#66CDAA',
-  },
-  {
-    label: 'Lista de deseos',
-    value: 0,
-    icon: FavoriteBorderOutlinedIcon,
-    color: '#E88BA7',
-  },
-];
 
 export default function HomePage() {
   const {
@@ -62,6 +36,48 @@ export default function HomePage() {
     addPlatform,
     refreshPlatforms,
   } = usePlatforms();
+
+  const { games, wishlist, loading: gamesLoading, error: gamesError, refreshGames } = useGames();
+  const collection = games.filter(game => !game.wishlist);
+  const totalGames = collection.length;
+  const playingGames = collection.filter(game => game.status === 'PLAYING').length;
+  const completedGames = collection.filter(game => game.status === 'COMPLETED').length;
+  const pendingGames = collection.filter(game => game.status === 'PENDING').length;
+  const percentage = (count: number) => totalGames ? count / totalGames * 100 : 0;
+  const countForPlatform = (id: number) => collection.filter(game => game.platformId === id).length;
+  const progress = [
+    { label: 'Terminados', color: '#66CDAA', value: completedGames },
+    { label: 'Jugando', color: '#B39DDB', value: playingGames },
+    { label: 'Pendientes', color: '#FFB74D', value: pendingGames },
+  ];
+  const countsReady = !gamesLoading && !gamesError;
+
+  const statistics = [
+    {
+      label: 'Juegos en posesión',
+      value: totalGames,
+      icon: LibraryBooksOutlinedIcon,
+      color: '#7898E8',
+    },
+    {
+      label: 'Jugando',
+      value: playingGames,
+      icon: SportsEsportsOutlinedIcon,
+      color: '#B39DDB',
+    },
+    {
+      label: 'Terminados',
+      value: completedGames,
+      icon: EmojiEventsOutlinedIcon,
+      color: '#66CDAA',
+    },
+    {
+      label: 'Lista de deseos',
+      value: wishlist.length,
+      icon: FavoriteBorderOutlinedIcon,
+      color: '#E88BA7',
+    },
+  ];
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [name, setName] = useState('');
@@ -264,11 +280,14 @@ export default function HomePage() {
             <PlatformCard
               key={platform.id}
               platform={platform}
+              gameCount={countsReady ? countForPlatform(platform.id) : undefined}
             />
           ))}
         </Box>
       </Box>
 
+      {gamesError && <Alert severity="error" sx={{ mt: 3 }} action={<Button color="inherit" onClick={() => void refreshGames()}>Reintentar</Button>}>{gamesError}</Alert>}
+      {gamesLoading && <LinearProgress sx={{ mt: 3 }} />}
       {/* Estadísticas */}
       <Box sx={{ mt: 4 }}>
         <Typography
@@ -320,7 +339,7 @@ export default function HomePage() {
                   variant="h4"
                   sx={{ fontWeight: 700 }}
                 >
-                  {value}
+                  {countsReady ? value : '—'}
                 </Typography>
               </Stack>
 
@@ -375,15 +394,9 @@ export default function HomePage() {
                 flexShrink: 0,
               }}
             >
-              <CircularProgress
-                variant="determinate"
-                value={100}
-                size={180}
-                thickness={5}
-                sx={{
-                  color: 'action.selected',
-                }}
-              />
+              <Box sx={{ width: 180, height: 180, borderRadius: '50%', background: countsReady && totalGames > 0 ? `conic-gradient(#66CDAA 0% ${percentage(completedGames)}%, #B39DDB ${percentage(completedGames)}% ${percentage(completedGames + playingGames)}%, #FFB74D ${percentage(completedGames + playingGames)}% 100%)` : undefined, bgcolor: 'action.selected', p: '10px' }}>
+                <Box sx={{ width: '100%', height: '100%', borderRadius: '50%', bgcolor: 'background.paper' }} />
+              </Box>
 
               <Box
                 sx={{
@@ -399,7 +412,7 @@ export default function HomePage() {
                   variant="h3"
                   sx={{ fontWeight: 700 }}
                 >
-                  0%
+                  {countsReady ? `${Math.round(percentage(completedGames))}%` : "—"}
                 </Typography>
 
                 <Typography color="text.secondary">
@@ -415,20 +428,7 @@ export default function HomePage() {
                 width: '100%',
               }}
             >
-              {[
-                {
-                  label: 'Terminados',
-                  color: '#66CDAA',
-                },
-                {
-                  label: 'Jugando',
-                  color: '#B39DDB',
-                },
-                {
-                  label: 'Pendientes',
-                  color: '#FFB74D',
-                },
-              ].map((item) => (
+              {progress.map((item) => (
                 <Stack
                   key={item.label}
                   direction="row"
@@ -452,7 +452,7 @@ export default function HomePage() {
                   </Typography>
 
                   <Typography sx={{ fontWeight: 700 }}>
-                    0
+                    {countsReady ? item.value : "—"}
                   </Typography>
                 </Stack>
               ))}
@@ -496,13 +496,13 @@ export default function HomePage() {
                     variant="body2"
                     sx={{ fontWeight: 600 }}
                   >
-                    0
+                    {countsReady ? countForPlatform(platform.id) : "—"}
                   </Typography>
                 </Stack>
 
                 <LinearProgress
                   variant="determinate"
-                  value={0}
+                  value={countsReady ? percentage(countForPlatform(platform.id)) : 0}
                   sx={{
                     height: 8,
                     borderRadius: 4,

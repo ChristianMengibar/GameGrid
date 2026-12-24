@@ -32,6 +32,14 @@ public class FileStorageService {
     }
 
     public String storePlatformImage(MultipartFile file) {
+        return storeImage(file, "platforms");
+    }
+
+    public String storeGameImage(MultipartFile file) {
+        return storeImage(file, "games");
+    }
+
+    private String storeImage(MultipartFile file, String folder) {
 
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(
@@ -48,20 +56,20 @@ public class FileStorageService {
         try {
             String extension = validateImage(file);
 
-            Path platformDirectory =
-                    uploadDirectory.resolve("platforms");
+            Path targetDirectory =
+                    uploadDirectory.resolve(folder);
 
-            Files.createDirectories(platformDirectory);
+            Files.createDirectories(targetDirectory);
 
             String fileName = UUID.randomUUID()
                     + "." + extension;
 
             Path destination =
-                    platformDirectory.resolve(fileName);
+                    targetDirectory.resolve(fileName);
 
             file.transferTo(destination);
 
-            return "/api/files/platforms/" + fileName;
+            return "/api/files/" + folder + "/" + fileName;
 
         } catch (IOException exception) {
             throw new ResponseStatusException(

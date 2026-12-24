@@ -25,16 +25,24 @@ public class WebConfig implements WebMvcConfigurer {
     public void addResourceHandlers(
             ResourceHandlerRegistry registry) {
 
-        String platformLocation = uploadDirectory
-                .resolve("platforms")
+        registerImageHandler(registry, "platforms");
+        registerImageHandler(registry, "games");
+    }
+
+    private void registerImageHandler(
+            ResourceHandlerRegistry registry,
+            String folder) {
+
+        String location = uploadDirectory
+                .resolve(folder)
                 .toUri()
                 .toString();
 
-        if (!platformLocation.endsWith("/")) {
-            platformLocation += "/";
+        if (!location.endsWith("/")) {
+            location += "/";
         }
 
-        registry.addResourceHandler("/api/files/platforms/**")
-                .addResourceLocations(platformLocation);
+        registry.addResourceHandler("/api/files/" + folder + "/**")
+                .addResourceLocations(location);
     }
 }

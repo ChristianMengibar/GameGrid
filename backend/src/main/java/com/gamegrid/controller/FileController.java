@@ -37,4 +37,17 @@ public class FileController {
 
         return Map.of("imageUrl", imageUrl);
     }
+
+    @PostMapping(
+            value = "/games",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, String> uploadGameImage(
+            @RequestParam("file") MultipartFile file) {
+
+        String imageUrl =
+                fileStorageService.storeGameImage(file);
+
+        return Map.of("imageUrl", imageUrl);
+    }
 }

@@ -11,12 +11,15 @@ import App from './App.tsx';
 
 import { ThemeProvider } from './context/ThemeProvider';
 import { PlatformProvider } from './context/PlatformProvider';
+import { GameProvider } from './context/GameProvider';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
       <PlatformProvider>
-        <App />
+        <GameProvider>
+          <App />
+        </GameProvider>
       </PlatformProvider>
     </ThemeProvider>
   </StrictMode>,
