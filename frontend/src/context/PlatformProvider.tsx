@@ -7,6 +7,7 @@ import type { Platform, PlatformRequest } from '../types/platform';
 import {
   getPlatforms,
   createPlatform,
+  updatePlatform,
 } from '../services/platformService';
 
 interface PlatformProviderProps {
@@ -81,6 +82,25 @@ export function PlatformProvider({
     return newPlatform;
   };
 
+  const editPlatform = async (
+    id: number,
+    platform: PlatformRequest
+  ): Promise<Platform> => {
+    const updatedPlatform = await updatePlatform(id, platform);
+
+    setPlatforms((current) =>
+      current
+        .map((item) =>
+          item.id === id ? updatedPlatform : item
+        )
+        .sort(
+          (a, b) => a.displayOrder - b.displayOrder || a.id - b.id
+        )
+    );
+
+    return updatedPlatform;
+  };
+
   return (
     <PlatformContext.Provider
       value={{
@@ -89,6 +109,7 @@ export function PlatformProvider({
         error,
         refreshPlatforms,
         addPlatform,
+        editPlatform,
       }}
     >
       {children}

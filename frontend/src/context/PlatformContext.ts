@@ -7,6 +7,10 @@ export interface PlatformContextType {
   error: string | null;
   refreshPlatforms: () => Promise<void>;
   addPlatform: (platform: PlatformRequest) => Promise<Platform>;
+  editPlatform: (
+    id: number,
+    platform: PlatformRequest
+  ) => Promise<Platform>;
 }
 
 export const PlatformContext =

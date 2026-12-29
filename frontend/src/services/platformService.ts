@@ -3,11 +3,27 @@ import type { Platform, PlatformRequest } from '../types/platform';
 const BASE_URL = '/api/platforms';
 const FILES_URL = '/api/files/platforms';
 
+async function handleError(
+  response: Response,
+  defaultMessage: string
+): Promise<never> {
+  const data = await response.json().catch(() => null);
+
+  throw new Error(
+    typeof data?.message === 'string'
+      ? data.message
+      : defaultMessage
+  );
+}
+
 export async function getPlatforms(): Promise<Platform[]> {
   const response = await fetch(BASE_URL);
 
   if (!response.ok) {
-    throw new Error('No se han podido obtener las plataformas.');
+    await handleError(
+      response,
+      'No se han podido obtener las plataformas.'
+    );
   }
 
   return response.json();
@@ -21,7 +37,10 @@ export async function getPlatformBySlug(
   );
 
   if (!response.ok) {
-    throw new Error('No se ha podido obtener la plataforma.');
+    await handleError(
+      response,
+      'No se ha podido obtener la plataforma.'
+    );
   }
 
   return response.json();
@@ -39,7 +58,32 @@ export async function createPlatform(
   });
 
   if (!response.ok) {
-    throw new Error('No se ha podido crear la plataforma.');
+    await handleError(
+      response,
+      'No se ha podido crear la plataforma.'
+    );
+  }
+
+  return response.json();
+}
+
+export async function updatePlatform(
+  id: number,
+  platform: PlatformRequest
+): Promise<Platform> {
+  const response = await fetch(`${BASE_URL}/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(platform),
+  });
+
+  if (!response.ok) {
+    await handleError(
+      response,
+      'No se ha podido actualizar la plataforma.'
+    );
   }
 
   return response.json();
@@ -58,7 +102,10 @@ export async function uploadPlatformImage(
   });
 
   if (!response.ok) {
-    throw new Error('No se ha podido subir la imagen.');
+    await handleError(
+      response,
+      'No se ha podido subir la imagen.'
+    );
   }
 
   const data: { imageUrl: string } = await response.json();

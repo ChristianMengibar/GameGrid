@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import type { ChangeEvent } from 'react';
+import { useState } from 'react';
 
 import {
   Alert,
@@ -7,13 +6,8 @@ import {
   Button,
   Card,
   CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   LinearProgress,
   Stack,
-  TextField,
   Typography,
 } from '@mui/material';
 
@@ -26,6 +20,8 @@ import FavoriteBorderOutlinedIcon from '@mui/icons-material/FavoriteBorderOutlin
 import { useGames } from '../hooks/useGames';
 import { usePlatforms } from '../hooks/usePlatforms';
 import PlatformCard from '../components/platforms/PlatformCard';
+import PlatformFormDialog from '../components/platforms/PlatformFormDialog';
+import type { Platform, PlatformRequest } from '../types/platform';
 import { uploadPlatformImage } from '../services/platformService';
 
 export default function HomePage() {
@@ -34,6 +30,7 @@ export default function HomePage() {
     loading,
     error,
     addPlatform,
+    editPlatform,
     refreshPlatforms,
   } = usePlatforms();
 
@@ -80,106 +77,31 @@ export default function HomePage() {
   ];
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState('');
-  const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
-  const [color, setColor] = useState('#6750A4');
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
 
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
+  const [editingPlatform, setEditingPlatform] = useState<Platform | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-      setFormError('Selecciona una imagen PNG, JPG o WEBP.');
-      return;
-    }
-
-    if (file.size === 0 || file.size > 5 * 1024 * 1024) {
-      setFormError('La imagen debe tener un tamaño entre 1 byte y 5 MB.');
-      return;
-    }
-
-    setImageFile(file);
-    setUploadedUrl(null);
-    setPreviewUrl(URL.createObjectURL(file));
-    setFormError(null);
-  };
-
-  const handleRemoveImage = () => {
-    setImageFile(null);
-    setPreviewUrl('');
-    setUploadedUrl(null);
-    setFormError(null);
-  };
-
-  const handleOpenDialog = () => {
-    setName('');
-    handleRemoveImage();
-    setColor('#6750A4');
-    setFormError(null);
+  function openForm(platform: Platform | null = null) {
+    setEditingPlatform(platform);
+    setSuccessMessage(null);
     setDialogOpen(true);
-  };
+  }
 
-  const handleCreatePlatform = async () => {
-    if (!name.trim()) {
-      setFormError('Introduce el nombre de la plataforma.');
-      return;
+  function closeForm() {
+    setDialogOpen(false);
+    setEditingPlatform(null);
+  }
+
+  async function savePlatform(request: PlatformRequest) {
+    if (editingPlatform) {
+      await editPlatform(editingPlatform.id, request);
+      await refreshGames();
+      setSuccessMessage('Plataforma actualizada correctamente.');
+    } else {
+      await addPlatform(request);
+      setSuccessMessage('Plataforma añadida correctamente.');
     }
-
-    const slug = name
-      .trim()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
-
-    if (!slug) {
-      setFormError('Introduce un nombre válido.');
-      return;
-    }
-
-    setSaving(true);
-    setFormError(null);
-
-    try {
-      let imageUrl = uploadedUrl;
-      if (imageFile && !imageUrl) {
-        imageUrl = await uploadPlatformImage(imageFile);
-        setUploadedUrl(imageUrl);
-      }
-
-      await addPlatform({
-        name: name.trim(),
-        slug,
-        imageUrl,
-        color,
-        displayOrder:
-          Math.max(0, ...platforms.map((p) => p.displayOrder)) + 1,
-      });
-
-      setDialogOpen(false);
-      handleRemoveImage();
-    } catch (err) {
-      setFormError(
-        err instanceof Error
-          ? err.message
-          : 'No se ha podido crear la plataforma.',
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
+  }
 
   return (
     <Box>
@@ -220,12 +142,18 @@ export default function HomePage() {
           <Button
             variant="outlined"
             startIcon={<AddIcon />}
-            onClick={handleOpenDialog}
+            onClick={() => openForm()}
             disabled={loading || Boolean(error)}
           >
             Añadir plataforma
           </Button>
         </Stack>
+
+        {successMessage && (
+          <Alert severity="success" onClose={() => setSuccessMessage(null)} sx={{ mb: 2 }}>
+            {successMessage}
+          </Alert>
+        )}
 
         {loading && (
           <Box
@@ -280,6 +208,7 @@ export default function HomePage() {
             <PlatformCard
               key={platform.id}
               platform={platform}
+              onEdit={openForm}
               gameCount={countsReady ? countForPlatform(platform.id) : undefined}
             />
           ))}
@@ -520,129 +449,14 @@ export default function HomePage() {
         </Card>
       </Box>
 
-      {/* Diálogo para añadir plataformas */}
-      <Dialog
+      <PlatformFormDialog
         open={dialogOpen}
-        onClose={() => {
-          if (!saving) {
-            setDialogOpen(false);
-            handleRemoveImage();
-          }
-        }}
-        fullWidth
-        maxWidth="sm"
-      >
-        <DialogTitle>
-          Añadir plataforma
-        </DialogTitle>
-
-        <DialogContent>
-          <Stack
-            spacing={3}
-            sx={{ mt: 1 }}
-          >
-            {formError && (
-              <Alert severity="error">
-                {formError}
-              </Alert>
-            )}
-
-            <TextField
-              label="Nombre de la plataforma"
-              placeholder="Ej. PlayStation 4"
-              value={name}
-              onChange={(event) =>
-                setName(event.target.value)
-              }
-              fullWidth
-              required
-              disabled={saving}
-            />
-
-            <Box>
-              <Typography sx={{ mb: 1, fontWeight: 600 }}>
-                Imagen de la plataforma (opcional)
-              </Typography>
-              <Button
-                component="label"
-                variant="outlined"
-                fullWidth
-                disabled={saving}
-                startIcon={<AddIcon />}
-              >
-                {imageFile ? 'Cambiar imagen' : 'Seleccionar imagen'}
-                <input
-                  type="file"
-                  hidden
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={handleImageChange}
-                  disabled={saving}
-                />
-              </Button>
-              <Typography variant="caption" color="text.secondary">
-                PNG, JPG o WEBP · Máximo 5 MB
-              </Typography>
-              {previewUrl && (
-                <Box sx={{ mt: 2 }}>
-                  <Box sx={{
-                    p: 2,
-                    borderRadius: 3,
-                    background: `radial-gradient(ellipse at center, ${color}40, transparent 80%)`,
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    borderBottom: `3px solid ${color}`,
-                    textAlign: 'center',
-                  }}>
-                    <Box component="img" src={previewUrl} alt="Vista previa"
-                      sx={{ width: '100%', height: 160, objectFit: 'contain' }} />
-                    <Typography sx={{ fontWeight: 600 }}>
-                      {name.trim() || 'Nueva plataforma'}
-                    </Typography>
-                  </Box>
-                  <Typography variant="caption" sx={{ overflowWrap: 'anywhere' }}>
-                    {imageFile?.name}
-                  </Typography>
-                  <Button size="small" color="error" disabled={saving}
-                    onClick={handleRemoveImage}>
-                    Quitar imagen
-                  </Button>
-                </Box>
-              )}
-            </Box>
-
-            <TextField
-              label="Color de la plataforma"
-              type="color"
-              value={color}
-              onChange={(event) =>
-                setColor(event.target.value)
-              }
-              fullWidth
-              disabled={saving}
-            />
-          </Stack>
-        </DialogContent>
-
-        <DialogActions sx={{ p: 3 }}>
-          <Button
-            onClick={() => {
-              setDialogOpen(false);
-              handleRemoveImage();
-            }}
-            disabled={saving}
-          >
-            Cancelar
-          </Button>
-
-          <Button
-            variant="contained"
-            onClick={handleCreatePlatform}
-            disabled={saving || !name.trim()}
-          >
-            {saving ? 'Guardando...' : 'Añadir plataforma'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        nextDisplayOrder={Math.max(0, ...platforms.map(p => p.displayOrder)) + 1}
+        platform={editingPlatform}
+        onClose={closeForm}
+        onSave={savePlatform}
+        onUploadImage={uploadPlatformImage}
+      />
     </Box>
   );
 }

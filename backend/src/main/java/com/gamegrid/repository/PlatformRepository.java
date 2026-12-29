@@ -16,4 +16,6 @@ public interface PlatformRepository extends JpaRepository<Platform, Long> {
     boolean existsByNameIgnoreCase(String name);
 
     boolean existsBySlug(String slug);
+
+    boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
 }

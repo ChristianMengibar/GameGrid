@@ -74,6 +74,7 @@ public class PlatformService {
         platform.setName(name);
         platform.setSlug(slug);
         platform.setImageUrl(request.imageUrl());
+
         platform.setColor(
                 request.color() != null
                         ? request.color()
@@ -89,6 +90,41 @@ public class PlatformService {
         Platform savedPlatform = platformRepository.save(platform);
 
         return toResponse(savedPlatform);
+    }
+
+    @Transactional
+    public PlatformResponse update(Long id, PlatformRequest request) {
+
+        Platform platform = platformRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No se ha encontrado la plataforma con ID: " + id
+                ));
+
+        String name = request.name().trim();
+
+        if (name.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El nombre es obligatorio"
+            );
+        }
+
+        if (platformRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
+            throw new DuplicateResourceException(
+                    "Ya existe una plataforma con ese nombre"
+            );
+        }
+
+        platform.setName(name);
+        platform.setImageUrl(request.imageUrl());
+
+        if (request.color() != null) {
+            platform.setColor(request.color());
+        }
+
+        Platform updatedPlatform = platformRepository.save(platform);
+
+        return toResponse(updatedPlatform);
     }
 
     private int getNextDisplayOrder() {
