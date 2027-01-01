@@ -36,6 +36,8 @@ public interface GameRepository extends JpaRepository<Game, Long> {
 
     long countByPlatformIdAndWishlistFalse(Long platformId);
 
+    boolean existsByPlatformId(Long platformId);
+
     boolean existsByNameIgnoreCaseAndPlatformIdAndFormatAndWishlistFalse(
             String name,
             Long platformId,

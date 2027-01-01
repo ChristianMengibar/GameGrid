@@ -19,6 +19,7 @@ import { alpha } from '@mui/material/styles';
 import SportsEsportsOutlinedIcon from '@mui/icons-material/SportsEsportsOutlined';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 
 import { Link } from 'react-router-dom';
 
@@ -28,12 +29,14 @@ interface PlatformCardProps {
   platform: Platform;
   gameCount?: number;
   onEdit?: (platform: Platform) => void;
+  onDelete?: (platform: Platform) => void;
 }
 
 export default function PlatformCard({
   platform,
   gameCount,
   onEdit,
+  onDelete,
 }: PlatformCardProps) {
   const platformColor = platform.color ?? '#6750A4';
 
@@ -56,6 +59,11 @@ export default function PlatformCard({
   function handleEdit() {
     handleCloseMenu();
     onEdit?.(platform);
+  }
+
+  function handleDelete() {
+    handleCloseMenu();
+    onDelete?.(platform);
   }
 
   return (
@@ -173,7 +181,7 @@ export default function PlatformCard({
       </CardActionArea>
 
       {/* Menú de opciones */}
-      {onEdit && (
+      {(onEdit || onDelete) && (
         <>
           <IconButton
             aria-label={`Opciones de ${platform.name}`}
@@ -215,15 +223,34 @@ export default function PlatformCard({
               horizontal: 'right',
             }}
           >
-            <MenuItem onClick={handleEdit}>
-              <ListItemIcon>
-                <EditOutlinedIcon fontSize="small" />
-              </ListItemIcon>
+            {onEdit && (
+              <MenuItem onClick={handleEdit}>
+                <ListItemIcon>
+                  <EditOutlinedIcon fontSize="small" />
+                </ListItemIcon>
 
-              <ListItemText>
-                Editar plataforma
-              </ListItemText>
-            </MenuItem>
+                <ListItemText>
+                  Editar plataforma
+                </ListItemText>
+              </MenuItem>
+            )}
+
+            {onDelete && (
+              <MenuItem
+                onClick={handleDelete}
+                sx={{ color: 'error.main' }}
+              >
+                <ListItemIcon
+                  sx={{ color: 'error.main' }}
+                >
+                  <DeleteOutlinedIcon fontSize="small" />
+                </ListItemIcon>
+
+                <ListItemText>
+                  Eliminar plataforma
+                </ListItemText>
+              </MenuItem>
+            )}
           </Menu>
         </>
       )}

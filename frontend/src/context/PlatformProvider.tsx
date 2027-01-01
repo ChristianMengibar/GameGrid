@@ -8,6 +8,7 @@ import {
   getPlatforms,
   createPlatform,
   updatePlatform,
+  deletePlatform,
 } from '../services/platformService';
 
 interface PlatformProviderProps {
@@ -101,6 +102,16 @@ export function PlatformProvider({
     return updatedPlatform;
   };
 
+  const removePlatform = async (
+    id: number
+  ): Promise<void> => {
+    await deletePlatform(id);
+
+    setPlatforms((current) =>
+      current.filter((platform) => platform.id !== id)
+    );
+  };
+
   return (
     <PlatformContext.Provider
       value={{
@@ -110,6 +121,7 @@ export function PlatformProvider({
         refreshPlatforms,
         addPlatform,
         editPlatform,
+        removePlatform,
       }}
     >
       {children}

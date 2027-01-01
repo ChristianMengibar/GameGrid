@@ -21,6 +21,7 @@ import { useGames } from '../hooks/useGames';
 import { usePlatforms } from '../hooks/usePlatforms';
 import PlatformCard from '../components/platforms/PlatformCard';
 import PlatformFormDialog from '../components/platforms/PlatformFormDialog';
+import DeletePlatformDialog from '../components/platforms/DeletePlatformDialog';
 import type { Platform, PlatformRequest } from '../types/platform';
 import { uploadPlatformImage } from '../services/platformService';
 
@@ -31,6 +32,7 @@ export default function HomePage() {
     error,
     addPlatform,
     editPlatform,
+    removePlatform,
     refreshPlatforms,
   } = usePlatforms();
 
@@ -79,6 +81,7 @@ export default function HomePage() {
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const [editingPlatform, setEditingPlatform] = useState<Platform | null>(null);
+  const [deletingPlatform, setDeletingPlatform] = useState<Platform | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   function openForm(platform: Platform | null = null) {
@@ -90,6 +93,20 @@ export default function HomePage() {
   function closeForm() {
     setDialogOpen(false);
     setEditingPlatform(null);
+  }
+
+  function openDeleteDialog(platform: Platform) {
+    setSuccessMessage(null);
+    setDeletingPlatform(platform);
+  }
+
+  function closeDeleteDialog() {
+    setDeletingPlatform(null);
+  }
+
+  async function confirmDeletePlatform(id: number): Promise<void> {
+    await removePlatform(id);
+    setSuccessMessage('Plataforma eliminada correctamente.');
   }
 
   async function savePlatform(request: PlatformRequest) {
@@ -209,6 +226,7 @@ export default function HomePage() {
               key={platform.id}
               platform={platform}
               onEdit={openForm}
+              onDelete={openDeleteDialog}
               gameCount={countsReady ? countForPlatform(platform.id) : undefined}
             />
           ))}
@@ -456,6 +474,13 @@ export default function HomePage() {
         onClose={closeForm}
         onSave={savePlatform}
         onUploadImage={uploadPlatformImage}
+      />
+
+      <DeletePlatformDialog
+        open={deletingPlatform !== null}
+        platform={deletingPlatform}
+        onClose={closeDeleteDialog}
+        onConfirm={confirmDeletePlatform}
       />
     </Box>
   );

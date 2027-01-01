@@ -15,15 +15,21 @@ import com.gamegrid.entity.Platform;
 import com.gamegrid.exception.DuplicateResourceException;
 import com.gamegrid.exception.ResourceNotFoundException;
 import com.gamegrid.repository.PlatformRepository;
+import com.gamegrid.repository.GameRepository;
 
 @Service
 @Transactional(readOnly = true)
 public class PlatformService {
 
     private final PlatformRepository platformRepository;
+    private final GameRepository gameRepository;
 
-    public PlatformService(PlatformRepository platformRepository) {
+    public PlatformService(
+            PlatformRepository platformRepository,
+            GameRepository gameRepository) {
+
         this.platformRepository = platformRepository;
+        this.gameRepository = gameRepository;
     }
 
     public List<PlatformResponse> findAll() {
@@ -125,6 +131,26 @@ public class PlatformService {
         Platform updatedPlatform = platformRepository.save(platform);
 
         return toResponse(updatedPlatform);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+
+        Platform platform = platformRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No se ha encontrado la plataforma con ID: " + id
+                ));
+
+        if (gameRepository.existsByPlatformId(id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "No se puede eliminar la plataforma porque tiene "
+                    + "videojuegos asociados en la colección "
+                    + "o en la lista de deseos."
+            );
+        }
+
+        platformRepository.delete(platform);
     }
 
     private int getNextDisplayOrder() {

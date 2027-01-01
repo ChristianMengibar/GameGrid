@@ -89,6 +89,21 @@ export async function updatePlatform(
   return response.json();
 }
 
+export async function deletePlatform(
+  id: number
+): Promise<void> {
+  const response = await fetch(`${BASE_URL}/${id}`, {
+    method: 'DELETE',
+  });
+
+  if (!response.ok) {
+    await handleError(
+      response,
+      'No se ha podido eliminar la plataforma.'
+    );
+  }
+}
+
 export async function uploadPlatformImage(
   file: File
 ): Promise<string> {

@@ -11,6 +11,7 @@ export interface PlatformContextType {
     id: number,
     platform: PlatformRequest
   ) => Promise<Platform>;
+  removePlatform: (id: number) => Promise<void>;
 }
 
 export const PlatformContext =
